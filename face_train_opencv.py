@@ -29,13 +29,18 @@ def create_train():
             img_path = os.path.join(path, img)
 
             img_array = cv.imread(img_path)
+            if img_array is None:
+                continue
             gray = cv.cvtColor(img_array, cv.COLOR_BGR2GRAY)
+            gray = cv.equalizeHist(gray)
 
             faces_rect = haar_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4)
 
             for (x,y,w,h) in faces_rect:
                 faces_roi = gray[y:y+h, x:x+w]
-                features.append(faces_roi)
+                face_roi = cv.resize(faces_roi, (200, 200))
+                face_roi = np.array(face_roi, dtype=np.uint8)
+                features.append(face_roi)
                 labels.append(label)
 
 create_train()
@@ -44,10 +49,15 @@ print('Training done--------------')
 print(f'Length of the features = {len(features)}')
 print(f'Length of the labels = {len(labels)}')
 
-features = np.array(features, dtype='object')
-labels = np.array(labels)
+labels = np.array(labels, dtype=np.int32)
 
-face_recognizer = cv.face.LBPHFaceRecognizer_create()
+face_recognizer = cv.face.LBPHFaceRecognizer_create(
+    radius=1,
+    neighbors=8,
+    grid_x=8,
+    grid_y=8
+)
+
 
 #Train the Recognizer on the features list and the labels list
 face_recognizer.train(features, labels)
